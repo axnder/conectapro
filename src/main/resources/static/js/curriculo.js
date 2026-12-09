@@ -1,9 +1,9 @@
 const $ = id => document.getElementById(id);
 const LIMITE = 5 * 1024 * 1024; // 5 MB
-const FORMATOS = ['pdf', 'doc', 'docx'];
+const FORMATOS = ['pdf'];
 
 const id = Number(new URLSearchParams(location.search).get('vaga'));
-const vaga = VAGAS.find(v => v.id === id);
+let vaga = null;
 let arquivo = null;
 
 function mostrarErro(msg) {
@@ -21,18 +21,22 @@ function mostrarSucesso(jaEnviado) {
   $('formEnvio').hidden = true;
   $('sucesso').hidden = false;
   $('tituloSucesso').textContent = jaEnviado ? 'Você já enviou seu currículo' : 'Currículo enviado!';
-  $('textoSucesso').textContent = 'Sua candidatura para ' + vaga.titulo + ' na ' + vaga.empresa + ' está registrada. Boa sorte!';
+  $('textoSucesso').textContent = 'Sua candidatura para ' + vaga.titulo + ' na ' + vaga.empresa.nome + ' está registrada. Boa sorte!';
   $('tituloSucesso').focus();
 }
 
-// Estado inicial da página
-if (!vaga) {
-  $('vaga').innerHTML = '<h2>Vaga não encontrada</h2><p>Volte para a lista e escolha uma vaga.</p><a class="btn btn-roxo" href="index.html">Ver vagas</a>';
-  $('formEnvio').hidden = true;
-} else {
+// Estado inicial da página: busca a vaga no servidor
+async function iniciar() {
+  try {
+    vaga = await api('/api/vagas/' + id);
+  } catch (e) {
+    $('vaga').innerHTML = '<h2>Vaga não encontrada</h2><p>Volte para a lista e escolha uma vaga.</p><a class="btn btn-roxo" href="index.html">Ver vagas</a>';
+    $('formEnvio').hidden = true;
+    return;
+  }
   $('vaga').innerHTML = htmlVaga(vaga);
   document.title = 'Enviar currículo | ' + vaga.titulo;
-  if (lerCandidaturas().includes(vaga.id)) mostrarSucesso(true);
+  if ((await lerCandidaturas()).includes(vaga.id)) mostrarSucesso(true);
 }
 
 // Alternar entre "anexar arquivo" e "currículo digital"
@@ -54,7 +58,7 @@ $('arquivo').addEventListener('change', e => {
   const ext = f.name.split('.').pop().toLowerCase();
   if (!FORMATOS.includes(ext)) {
     limparArquivo();
-    return mostrarErro('Formato não aceito. Envie um arquivo PDF, DOC ou DOCX.');
+    return mostrarErro('Formato não aceito. Envie um arquivo PDF.');
   }
   if (f.size > LIMITE) {
     limparArquivo();
@@ -66,7 +70,8 @@ $('arquivo').addEventListener('change', e => {
   $('nomeArquivo').hidden = false;
 });
 
-$('formEnvio').addEventListener('submit', e => {
+// Envia o currículo para o servidor
+$('formEnvio').addEventListener('submit', async e => {
   e.preventDefault();
   const tipo = document.querySelector('input[name="tipo"]:checked').value;
   if (tipo === 'arquivo' && !arquivo) return mostrarErro('Anexe seu currículo para continuar.');
@@ -76,11 +81,19 @@ $('formEnvio').addEventListener('submit', e => {
   btn.disabled = true;
   btn.textContent = 'Enviando...';
 
-  // Simula o envio (no projeto real, aqui entra a chamada ao servidor)
-  setTimeout(() => {
-    const lista = lerCandidaturas();
-    if (!lista.includes(vaga.id)) lista.push(vaga.id);
-    try { localStorage.setItem('candidaturas', JSON.stringify(lista)); } catch (err) {}
+  const dados = new FormData();
+  dados.append('vagaId', vaga.id);
+  if (tipo === 'arquivo') dados.append('arquivo', arquivo);
+  if ($('msg').value.trim()) dados.append('mensagem', $('msg').value.trim());
+
+  try {
+    await api('/api/candidaturas', { method: 'POST', body: dados });
     mostrarSucesso(false);
-  }, 800);
+  } catch (err) {
+    mostrarErro(err.message);
+    btn.disabled = false;
+    btn.textContent = 'Enviar currículo';
+  }
 });
+
+iniciar();
