@@ -23,6 +23,9 @@ public class Candidatura {
     private LocalDate dataEnvio = LocalDate.now();
     private String status = "ENVIADA";
 
+    @Column(length = 500)
+    private String mensagem;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Candidato getCandidato() { return candidato; }
@@ -31,6 +34,8 @@ public class Candidatura {
     public void setVaga(Vaga vaga) { this.vaga = vaga; }
     public LocalDate getDataEnvio() { return dataEnvio; }
     public void setDataEnvio(LocalDate dataEnvio) { this.dataEnvio = dataEnvio; }
+    public String getMensagem() { return mensagem; }
+    public void setMensagem(String mensagem) { this.mensagem = mensagem; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 }

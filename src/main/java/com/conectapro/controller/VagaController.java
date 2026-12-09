@@ -21,6 +21,13 @@ public class VagaController {
         return vagaRepository.findAll();
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<Vaga> buscarPorId(@PathVariable Long id) {
+        return vagaRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/filtrar")
     public ResponseEntity<List<Vaga>> filtrarVagas(
             @RequestParam(required = false) String localizacao,

@@ -1,5 +1,6 @@
 package com.conectapro.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 @Entity
@@ -15,8 +16,11 @@ public class Vaga {
     private String areaAtuacao;
     private String nivelExperiencia;
     private boolean inclusivaPcd;
+    private String modalidade;
+    private String salario;
 
     @ManyToOne
+    @JsonIgnoreProperties({"cnpj", "emailCorporativo"})
     @JoinColumn(name = "empresa_id")
     private Empresa empresa;
 
@@ -34,6 +38,10 @@ public class Vaga {
     public void setNivelExperiencia(String nivelExperiencia) { this.nivelExperiencia = nivelExperiencia; }
     public boolean isInclusivaPcd() { return inclusivaPcd; }
     public void setInclusivaPcd(boolean inclusivaPcd) { this.inclusivaPcd = inclusivaPcd; }
+    public String getModalidade() { return modalidade; }
+    public void setModalidade(String modalidade) { this.modalidade = modalidade; }
+    public String getSalario() { return salario; }
+    public void setSalario(String salario) { this.salario = salario; }
     public Empresa getEmpresa() { return empresa; }
     public void setEmpresa(Empresa empresa) { this.empresa = empresa; }
 }
